@@ -1,24 +1,26 @@
 package com.example.BackEnd_Consultorio_EstruturaDeDados.utils;
 
 import java.util.ArrayList;
+import java.util.List;
 
-public class TabelaHash <K,V>{
+public class TabelaHash<K, V> {
     private ArrayList<No>[] tabela;
     private int capacidade;
     private int tamanho;
     private final double fatorDeCarga = 0.75;
 
-    private class No{
+    private class No {
         K chave;
         V valor;
 
-        public No(K chave, V valor){
+        public No(K chave, V valor) {
             this.chave = chave;
             this.valor = valor;
         }
     }
 
-    public TabelaHash(int capacidade){
+    @SuppressWarnings("unchecked")
+    public TabelaHash(int capacidade) {
         this.capacidade = capacidade;
         this.tamanho = 0;
         tabela = new ArrayList[capacidade];
@@ -32,7 +34,8 @@ public class TabelaHash <K,V>{
         return Math.floorMod(chave.hashCode(), capacidade);
     }
 
-    private void redimensionar(){
+    @SuppressWarnings("unchecked")
+    private void redimensionar() {
         int novaCapacidade = capacidade * 2;
         ArrayList<No>[] novaTabela = new ArrayList[novaCapacidade];
 
@@ -40,12 +43,8 @@ public class TabelaHash <K,V>{
             novaTabela[i] = new ArrayList<>();
         }
         for (int i = 0; i < capacidade; i++) {
-
             for (No atual : tabela[i]) {
-                int novoIndice = Math.floorMod(
-                        atual.chave.hashCode(), novaCapacidade
-                );
-
+                int novoIndice = Math.floorMod(atual.chave.hashCode(), novaCapacidade);
                 novaTabela[novoIndice].add(atual);
             }
         }
@@ -53,11 +52,11 @@ public class TabelaHash <K,V>{
         capacidade = novaCapacidade;
     }
 
-    public void put(K chave, V valor){
+    public void put(K chave, V valor) {
         int indice = hash(chave);
 
-        for(No atual : tabela[indice]){
-            if(atual.chave.equals(chave)){
+        for (No atual : tabela[indice]) {
+            if (atual.chave.equals(chave)) {
                 atual.valor = valor;
                 return;
             }
@@ -65,17 +64,15 @@ public class TabelaHash <K,V>{
         tabela[indice].add(new No(chave, valor));
         tamanho++;
 
-        if ((double) tamanho / capacidade > fatorDeCarga){
+        if ((double) tamanho / capacidade > fatorDeCarga) {
             redimensionar();
         }
     }
 
     public V get(K chave) {
-
         int indice = hash(chave);
 
         for (No atual : tabela[indice]) {
-
             if (atual.chave.equals(chave)) {
                 return atual.valor;
             }
@@ -83,15 +80,34 @@ public class TabelaHash <K,V>{
         return null;
     }
 
-    public void remove(K chave){
+    public boolean contemChave(K chave) {
+        return get(chave) != null;
+    }
+
+    public boolean remove(K chave) {
         int indice = hash(chave);
 
         for (int i = 0; i < tabela[indice].size(); i++) {
-            if (tabela[indice].get(i).chave.equals(chave)){
+            if (tabela[indice].get(i).chave.equals(chave)) {
                 tabela[indice].remove(i);
                 tamanho--;
-                return;
+                return true;
             }
         }
+        return false;
+    }
+
+    public List<V> listarTodos() {
+        List<V> valores = new ArrayList<>();
+        for (int i = 0; i < capacidade; i++) {
+            for (No atual : tabela[i]) {
+                valores.add(atual.valor);
+            }
+        }
+        return valores;
+    }
+
+    public int getTamanho() {
+        return tamanho;
     }
 }
