@@ -1,9 +1,5 @@
 package com.example.BackEnd_Consultorio_EstruturaDeDados.utils;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Predicate;
-
 public class FilaCircular<T> {
     private final T[] elementos;
     private int inicio;
@@ -52,45 +48,11 @@ public class FilaCircular<T> {
         return this.tamanho == 0;
     }
 
+    public boolean estaCheia() {
+        return this.tamanho == this.capacidade;
+    }
+
     public int getTamanho() {
         return this.tamanho;
-    }
-
-    public List<T> listarTodos() {
-        List<T> lista = new ArrayList<>();
-        for (int i = 0; i < tamanho; i++) {
-            int indice = (inicio + i) % capacidade;
-            lista.add(elementos[indice]);
-        }
-        return lista;
-    }
-
-    public boolean contem(Predicate<T> condicao) {
-        for (int i = 0; i < tamanho; i++) {
-            int indice = (inicio + i) % capacidade;
-            if (condicao.test(elementos[indice])) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public boolean remover(Predicate<T> condicao) {
-        List<T> restantes = new ArrayList<>();
-        boolean removido = false;
-
-        while (!estaVazia()) {
-            T atual = desenfileirar();
-            if (!removido && condicao.test(atual)) {
-                removido = true;
-            } else {
-                restantes.add(atual);
-            }
-        }
-
-        for (T item : restantes) {
-            enfileirar(item);
-        }
-        return removido;
     }
 }

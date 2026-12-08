@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -30,11 +31,52 @@ public class FilaService {
         this.vezPreferencial = true;
     }
 
-    public ItemFila adicionarNaFila(String cpf) {
+    private List<ItemFila> listarFila(FilaCircular<ItemFila> fila) {
+        List<ItemFila> lista = new ArrayList<>();
+        int total = fila.getTamanho();
+
+        for (int i = 0; i < total; i++) {
+            ItemFila atual = fila.desenfileirar();
+            lista.add(atual);
+            fila.enfileirar(atual);
+        }
+        return lista;
+    }
+
+    private boolean contemNaFila(FilaCircular<ItemFila> fila, String cpf) {
+        boolean encontrado = false;
+        int total = fila.getTamanho();
+
+        for (int i = 0; i < total; i++) {
+            ItemFila atual = fila.desenfileirar();
+            if (atual.getPaciente().getCpf().equals(cpf)) {
+                encontrado = true;
+            }
+            fila.enfileirar(atual);
+        }
+        return encontrado;
+    }
+
+    private boolean removerPorCpf(FilaCircular<ItemFila> fila, String cpf) {
+        boolean removido = false;
+        int total = fila.getTamanho();
+
+        for (int i = 0; i < total; i++) {
+            ItemFila atual = fila.desenfileirar();
+            if (!removido && atual.getPaciente().getCpf().equals(cpf)) {
+                removido = true;
+            } else {
+                fila.enfileirar(atual);
+            }
+        }
+        return removido;
+    }
+
+    public synchronized ItemFila adicionarNaFila(String cpf) {
         Paciente paciente = pacienteService.buscarPorCpf(cpf);
 
-        boolean jaEstaNaFila = filaPreferencial.contem(i -> i.getPaciente().getCpf().equals(cpf))
-                || filaComum.contem(i -> i.getPaciente().getCpf().equals(cpf));
+        boolean jaEstaNaFila = contemNaFila(filaPreferencial, cpf)
+                || contemNaFila(filaComum, cpf);
 
         if (jaEstaNaFila) {
             throw new IllegalArgumentException("Paciente já está aguardando na fila.");
@@ -55,7 +97,7 @@ public class FilaService {
         return item;
     }
 
-    public Atendimento chamarProximo(String medico, String descricao) {
+    public synchronized Atendimento chamarProximo(String medico, String descricao) {
         ItemFila chamado;
 
         if (filaPreferencial.estaVazia() && filaComum.estaVazia()) {
@@ -89,16 +131,16 @@ public class FilaService {
         return atendimentoDao.save(atendimento);
     }
 
-    public void removerDaFila(String cpf) {
-        boolean removidoPref = filaPreferencial.remover(i -> i.getPaciente().getCpf().equals(cpf));
-        boolean removidoComum = filaComum.remover(i -> i.getPaciente().getCpf().equals(cpf));
+    public synchronized void removerDaFila(String cpf) {
+        boolean removidoPref = removerPorCpf(filaPreferencial, cpf);
+        boolean removidoComum = removerPorCpf(filaComum, cpf);
 
         if (!removidoPref && !removidoComum) {
             throw new IllegalArgumentException("Paciente não encontrado em nenhuma fila.");
         }
     }
 
-    public StatusFilaResponse consultarStatus() {
+    public synchronized StatusFilaResponse consultarStatus() {
         ItemFila proximo = null;
         if (vezPreferencial) {
             proximo = !filaPreferencial.estaVazia() ? filaPreferencial.espiar() : filaComum.espiar();
@@ -111,8 +153,8 @@ public class FilaService {
                 .count();
 
         return new StatusFilaResponse(
-                filaPreferencial.listarTodos(),
-                filaComum.listarTodos(),
+                listarFila(filaPreferencial),
+                listarFila(filaComum),
                 proximo,
                 vezPreferencial ? "Preferencial" : "Comum",
                 filaPreferencial.getTamanho() + filaComum.getTamanho(),

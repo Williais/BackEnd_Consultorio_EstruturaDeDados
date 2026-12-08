@@ -1,21 +1,20 @@
 package com.example.BackEnd_Consultorio_EstruturaDeDados.utils;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class TabelaHash<K, V> {
-    private ArrayList<No>[] tabela;
+    private No<K, V>[] tabela;
     private int capacidade;
     private int tamanho;
     private final double fatorDeCarga = 0.75;
 
-    private class No {
+    private static class No<K, V> {
         K chave;
         V valor;
+        No<K, V> proximo;
 
         public No(K chave, V valor) {
             this.chave = chave;
             this.valor = valor;
+            this.proximo = null;
         }
     }
 
@@ -23,11 +22,7 @@ public class TabelaHash<K, V> {
     public TabelaHash(int capacidade) {
         this.capacidade = capacidade;
         this.tamanho = 0;
-        tabela = new ArrayList[capacidade];
-
-        for (int i = 0; i < capacidade; i++) {
-            tabela[i] = new ArrayList<>();
-        }
+        this.tabela = (No<K, V>[]) new No[capacidade];
     }
 
     private int hash(K chave) {
@@ -37,31 +32,38 @@ public class TabelaHash<K, V> {
     @SuppressWarnings("unchecked")
     private void redimensionar() {
         int novaCapacidade = capacidade * 2;
-        ArrayList<No>[] novaTabela = new ArrayList[novaCapacidade];
+        No<K, V>[] novaTabela = (No<K, V>[]) new No[novaCapacidade];
 
-        for (int i = 0; i < novaCapacidade; i++) {
-            novaTabela[i] = new ArrayList<>();
-        }
         for (int i = 0; i < capacidade; i++) {
-            for (No atual : tabela[i]) {
+            No<K, V> atual = tabela[i];
+            while (atual != null) {
+                No<K, V> proximo = atual.proximo;
                 int novoIndice = Math.floorMod(atual.chave.hashCode(), novaCapacidade);
-                novaTabela[novoIndice].add(atual);
+                atual.proximo = novaTabela[novoIndice];
+                novaTabela[novoIndice] = atual;
+                atual = proximo;
             }
         }
+
         tabela = novaTabela;
         capacidade = novaCapacidade;
     }
 
     public void put(K chave, V valor) {
         int indice = hash(chave);
+        No<K, V> atual = tabela[indice];
 
-        for (No atual : tabela[indice]) {
+        while (atual != null) {
             if (atual.chave.equals(chave)) {
                 atual.valor = valor;
                 return;
             }
+            atual = atual.proximo;
         }
-        tabela[indice].add(new No(chave, valor));
+
+        No<K, V> novo = new No<>(chave, valor);
+        novo.proximo = tabela[indice];
+        tabela[indice] = novo;
         tamanho++;
 
         if ((double) tamanho / capacidade > fatorDeCarga) {
@@ -71,11 +73,13 @@ public class TabelaHash<K, V> {
 
     public V get(K chave) {
         int indice = hash(chave);
+        No<K, V> atual = tabela[indice];
 
-        for (No atual : tabela[indice]) {
+        while (atual != null) {
             if (atual.chave.equals(chave)) {
                 return atual.valor;
             }
+            atual = atual.proximo;
         }
         return null;
     }
@@ -86,22 +90,35 @@ public class TabelaHash<K, V> {
 
     public boolean remove(K chave) {
         int indice = hash(chave);
+        No<K, V> atual = tabela[indice];
+        No<K, V> anterior = null;
 
-        for (int i = 0; i < tabela[indice].size(); i++) {
-            if (tabela[indice].get(i).chave.equals(chave)) {
-                tabela[indice].remove(i);
+        while (atual != null) {
+            if (atual.chave.equals(chave)) {
+                if (anterior == null) {
+                    tabela[indice] = atual.proximo;
+                } else {
+                    anterior.proximo = atual.proximo;
+                }
                 tamanho--;
                 return true;
             }
+            anterior = atual;
+            atual = atual.proximo;
         }
         return false;
     }
 
-    public List<V> listarTodos() {
-        List<V> valores = new ArrayList<>();
+    public Object[] obterTodos() {
+        Object[] valores = new Object[tamanho];
+        int posicao = 0;
+
         for (int i = 0; i < capacidade; i++) {
-            for (No atual : tabela[i]) {
-                valores.add(atual.valor);
+            No<K, V> atual = tabela[i];
+            while (atual != null) {
+                valores[posicao] = atual.valor;
+                posicao++;
+                atual = atual.proximo;
             }
         }
         return valores;

@@ -6,6 +6,7 @@ import com.example.BackEnd_Consultorio_EstruturaDeDados.utils.TabelaHash;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -37,7 +38,12 @@ public class PacienteService {
     }
 
     public List<Paciente> listarTodos() {
-        return tabelaPacientes.listarTodos();
+        Object[] itens = tabelaPacientes.obterTodos();
+        List<Paciente> resultado = new ArrayList<>();
+        for (int i = 0; i < itens.length; i++) {
+            resultado.add((Paciente) itens[i]);
+        }
+        return resultado;
     }
 
     public Paciente buscarPorCpf(String cpf) {
